@@ -1,0 +1,83 @@
+
+
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+
+local frame = script.Parent
+local mainFrame = frame:WaitForChild("MainFrame")
+local toggleButton = frame:WaitForChild("ToggleButton")
+
+-- Toggle GUI
+local guiOpen = true
+toggleButton.MouseButton1Click:Connect(function()
+    guiOpen = not guiOpen
+    mainFrame.Visible = guiOpen
+end)
+
+-- Fly local (funciona apenas para você)
+local flying = false
+local bodyGyro, bodyVelocity
+
+local function startFlying()
+    local char = player.Character
+    if not char then return end
+    local hrp = char:WaitForChild("HumanoidRootPart")
+    bodyGyro = Instance.new("BodyGyro")
+    bodyGyro.P = 9e4
+    bodyGyro.MaxTorque = Vector3.new(9e9,9e9,9e9)
+    bodyGyro.CFrame = hrp.CFrame
+    bodyGyro.Parent = hrp
+    bodyVelocity = Instance.new("BodyVelocity")
+    bodyVelocity.Velocity = Vector3.new(0,0,0)
+    bodyVelocity.MaxForce = Vector3.new(9e9,9e9,9e9)
+    bodyVelocity.Parent = hrp
+    flying = true
+    while flying and char and hrp do
+        RS.Heartbeat:Wait()
+        local camCF = workspace.CurrentCamera.CFrame
+        local move = Vector3.new(0,0,0)
+        if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + camCF.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - camCF.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - camCF.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + camCF.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0,1,0) end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then move = move - Vector3.new(0,1,0) end
+        bodyVelocity.Velocity = move * 50
+        bodyGyro.CFrame = camCF
+    end
+end
+
+local function stopFlying()
+    flying = false
+    if bodyGyro then bodyGyro:Destroy() end
+    if bodyVelocity then bodyVelocity:Destroy() end
+end
+
+-- Fly Button
+local flyButton = mainFrame.AdminPanel:WaitForChild("FlyButton")
+flyButton.MouseButton1Click:Connect(function()
+    if flying then
+        stopFlying()
+    else
+        startFlying()
+    end
+end)
+
+-- Mensagem local
+local messageButton = mainFrame.AdminPanel:WaitForChild("MessageButton")
+messageButton.MouseButton1Click:Connect(function()
+    local gui = Instance.new("ScreenGui")
+    gui.Parent = player:WaitForChild("PlayerGui")
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,0,0.15,0)
+    label.Position = UDim2.new(0,0,0,0)
+    label.BackgroundTransparency = 0.3
+    label.BackgroundColor3 = Color3.fromRGB(0,0,0)
+    label.TextColor3 = Color3.fromRGB(255,255,255)
+    label.Font = Enum.Font.SourceSansBold
+    label.TextScaled = true
+    label.Text = "Mensagem do Admin (local)"
+    label.Parent = gui
+    task.delay(5, function() gui:Destroy() end)
+end)
